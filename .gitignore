@@ -1,0 +1,35 @@
+# Xcode
+.DS_Store
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.xcworkspace
+!*.xcworkspace/contents.xcworkspacedata
+DerivedData/
+*.swiftpm/
+.swiftpm
+
+# Build artifacts
+build/
+.build/
+*.app
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# CocoaPods
+Pods/
+Podfile.lock
+
+# OS
+.DS_Store
+.AppleDouble
+._*
+
+# Temporary
+*.tmp
+*.temp
+*.log
