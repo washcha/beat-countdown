@@ -49,6 +49,7 @@ struct MainView: View {
                                 headerView
                                 previewPanel
                                 targetModuleCard
+                                    .zIndex(1)
                                 intervalModuleCard
 
                                 if !manager.isRunning && !isFirstLaunch {
@@ -725,58 +726,61 @@ struct SettingsSheetView: View {
     @Binding var prepHapticEnabled: Bool
     var onDismiss: () -> Void
     @Environment(\.dismiss) private var dismiss
+
+    @State private var guideExpanded: Bool = false
+    @State private var controlsExpanded: Bool = false
+    @State private var aboutExpanded: Bool = false
+
     private let introPurple = Color(red: 0.63, green: 0.35, blue: 1.0)
-    private let introLilac = Color(red: 0.76, green: 0.66, blue: 1.0)
-    private let introMoon = Color(red: 0.91, green: 0.89, blue: 0.95)
-    private let introInk = Color(red: 0.015, green: 0.014, blue: 0.028)
+    private let introLilac  = Color(red: 0.76, green: 0.66, blue: 1.0)
+    private let introMoon   = Color(red: 0.91, green: 0.89, blue: 0.95)
+    private let introInk    = Color(red: 0.015, green: 0.014, blue: 0.028)
     private var language: AppLanguage { AppLanguage(rawValue: appLanguageRaw) ?? .zhTW }
     private var strings: AppStrings { AppStrings(language) }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                introBackground
-                    .ignoresSafeArea()
+                introBackground.ignoresSafeArea()
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         Text(strings.settingsSubtitle)
                             .font(.subheadline)
                             .foregroundStyle(introMoon.opacity(0.62))
                             .padding(.horizontal, 4)
 
+                        // 1. 語言
                         introSection {
-                            sectionTag(strings.settingsGeneralGroup)
+                            sectionTag(strings.languageTitle)
                             Label(strings.languageTitle, systemImage: "globe.asia.australia.fill")
                                 .font(.headline)
                             Text(strings.languageSubtitle)
                                 .font(.subheadline)
                                 .foregroundStyle(introMoon.opacity(0.66))
                             Picker(strings.languageTitle, selection: $appLanguageRaw) {
-                                ForEach(AppLanguage.allCases) { language in
-                                    Text(language.displayName).tag(language.rawValue)
+                                ForEach(AppLanguage.allCases) { lang in
+                                    Text(lang.displayName).tag(lang.rawValue)
                                 }
                             }
                             .pickerStyle(.segmented)
                             .tint(introPurple)
-
-                            introDivider
-
-                            settingsToggleRow(
-                                title: strings.beatSoundTitle,
-                                subtitle: strings.beatSoundSubtitle,
-                                isOn: $beatSoundEnabled
-                            )
-
-                            settingsToggleRow(
-                                title: strings.prepHaptic,
-                                subtitle: strings.prepHapticSettingsSubtitle,
-                                isOn: $prepHapticEnabled
-                            )
                         }
 
+                        // 2. 回饋設定
                         introSection {
-                            sectionTag(strings.settingsGuideGroup)
+                            sectionTag(strings.settingsGeneralGroup)
+                            settingsToggleRow(title: strings.beatSoundTitle,
+                                             subtitle: strings.beatSoundSubtitle,
+                                             isOn: $beatSoundEnabled)
+                            settingsToggleRow(title: strings.prepHaptic,
+                                             subtitle: strings.prepHapticSettingsSubtitle,
+                                             isOn: $prepHapticEnabled)
+                        }
+
+                        // 3. 操作說明（可收合）
+                        collapsibleSection(tag: strings.settingsGuideGroup,
+                                           isExpanded: $guideExpanded) {
                             Label(strings.helpTitle, systemImage: "questionmark.circle")
                                 .font(.headline)
                             Text(strings.guideSummary)
@@ -794,15 +798,17 @@ struct SettingsSheetView: View {
                             infoBlock(title: strings.intervalTitle, body: strings.intervalGuideDescription)
                         }
 
-                        introSection {
-                            sectionTag(strings.settingsControlsGroup)
+                        // 4. 控制方式（可收合）
+                        collapsibleSection(tag: strings.settingsControlsGroup,
+                                           isExpanded: $controlsExpanded) {
                             infoBlock(title: strings.pauseTitle, body: strings.pauseDescription, icon: "pause.circle")
                             introDivider
                             infoBlock(title: strings.siriTitle, body: strings.siriDescription, icon: "mic.fill")
                         }
 
-                        introSection {
-                            sectionTag(strings.aboutTitle)
+                        // 5. 關於（可收合）
+                        collapsibleSection(tag: strings.aboutTitle,
+                                           isExpanded: $aboutExpanded) {
                             HStack(spacing: 12) {
                                 Label(strings.versionTitle, systemImage: "info.circle")
                                     .font(.headline)
@@ -820,22 +826,18 @@ struct SettingsSheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(strings.done) {
-                        dismiss()
-                    }
-                    .fontWeight(.semibold)
+                    Button(strings.done) { dismiss() }
+                        .fontWeight(.semibold)
                 }
             }
         }
         .preferredColorScheme(.dark)
-        .onDisappear {
-            onDismiss()
-        }
+        .onDisappear { onDismiss() }
     }
 
     private var appVersionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        let build   = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
         return "v\(version) (\(build))"
     }
 
@@ -848,19 +850,15 @@ struct SettingsSheetView: View {
                     introInk,
                     Color.black
                 ],
-                startPoint: .top,
-                endPoint: .bottom
+                startPoint: .top, endPoint: .bottom
             )
-
             VStack(spacing: 0) {
                 LinearGradient(colors: [introPurple.opacity(0.42), .clear],
-                               startPoint: .top,
-                               endPoint: .bottom)
+                               startPoint: .top, endPoint: .bottom)
                     .frame(height: 260)
                 Spacer()
                 LinearGradient(colors: [.clear, introLilac.opacity(0.14)],
-                               startPoint: .top,
-                               endPoint: .bottom)
+                               startPoint: .top, endPoint: .bottom)
                     .frame(height: 280)
             }
         }
@@ -880,11 +878,10 @@ struct SettingsSheetView: View {
         .foregroundStyle(introMoon)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(
-                    LinearGradient(colors: [introMoon.opacity(0.12), Color.black.opacity(0.18)],
-                                   startPoint: .topLeading,
-                                   endPoint: .bottomTrailing)
-                )
+                .fill(LinearGradient(
+                    colors: [introMoon.opacity(0.12), Color.black.opacity(0.18)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ))
                 .overlay(
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .stroke(introMoon.opacity(0.16), lineWidth: 1)
@@ -892,32 +889,66 @@ struct SettingsSheetView: View {
         )
     }
 
+    private func collapsibleSection<Content: View>(
+        tag: String,
+        isExpanded: Binding<Bool>,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                    isExpanded.wrappedValue.toggle()
+                }
+            } label: {
+                HStack {
+                    sectionTag(tag)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(introMoon.opacity(0.50))
+                        .rotationEffect(.degrees(isExpanded.wrappedValue ? 180 : 0))
+                }
+                .padding(18)
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded.wrappedValue {
+                VStack(alignment: .leading, spacing: 14) {
+                    content()
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
+                .foregroundStyle(introMoon)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(LinearGradient(
+                    colors: [introMoon.opacity(0.12), Color.black.opacity(0.18)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .stroke(introMoon.opacity(0.16), lineWidth: 1)
+                )
+        )
+        .clipped()
+    }
+
     private func sectionTag(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(.caption2.weight(.bold))
+            .font(.system(size: 13, weight: .bold))
             .foregroundStyle(introLilac.opacity(0.92))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule()
-                    .fill(introLilac.opacity(0.12))
-                    .overlay(
-                        Capsule()
-                            .stroke(introLilac.opacity(0.18), lineWidth: 1)
-                    )
-            )
     }
 
     private func infoBlock(title: String, body: String, icon: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let icon {
-                Label(title, systemImage: icon)
-                    .font(.headline)
+                Label(title, systemImage: icon).font(.headline)
             } else {
-                Text(title)
-                    .font(.headline)
+                Text(title).font(.headline)
             }
-
             Text(body)
                 .font(.subheadline)
                 .foregroundStyle(introMoon.opacity(0.66))
@@ -931,15 +962,12 @@ struct SettingsSheetView: View {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(introMoon)
-
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(introMoon.opacity(0.62))
                     .fixedSize(horizontal: false, vertical: true)
             }
-
             Spacer()
-
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tint(introPurple)
@@ -961,9 +989,10 @@ struct SettingsSheetView: View {
                 .font(.callout.bold())
                 .foregroundStyle(introMoon)
                 .frame(width: 24, height: 24)
-                .background(Circle().fill(LinearGradient(colors: [introPurple, introLilac],
-                                                         startPoint: .topLeading,
-                                                         endPoint: .bottomTrailing)))
+                .background(Circle().fill(LinearGradient(
+                    colors: [introPurple, introLilac],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )))
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(introMoon.opacity(0.76))

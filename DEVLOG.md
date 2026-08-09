@@ -6,6 +6,68 @@
 
 ---
 
+## 2026-08-09 — 設定頁重構 + ASC v1.2.4 三語系 ASO 更新 + 送審
+
+### 實作項目
+
+#### 1. SettingsSheetView 重構（UI 改善）
+- **問題**：設定頁所有內容全部展開、語言與回饋設定擠在同一個 card，視覺凌亂
+- **修法**：拆成 5 個獨立 section
+
+| Section | 展開行為 | 內容 |
+|---------|----------|------|
+| 語言 | 永遠展開 | 語言 Picker |
+| 一般設定 | 永遠展開 | 節拍音效 + 預備震動 toggle |
+| 操作說明 | 預設收合，可展開 | 步驟 + 目標/節拍說明 |
+| 控制方式 | 預設收合，可展開 | 暫停 + Siri 說明 |
+| 關於 | 預設收合，可展開 | 版本號 |
+
+- 新增 `collapsibleSection` helper：header row 點擊展開/收合，chevron 旋轉動畫
+- 新增 `@State` 三個展開狀態：`guideExpanded`、`controlsExpanded`、`aboutExpanded`
+
+#### 2. Haptic tip z-index 修正（Bug fix）
+- **問題**：`targetModuleCard` 的 haptic tooltip overlay 被下方的 `intervalModuleCard` 遮住
+- **修法**：`targetModuleCard` 加 `.zIndex(1)` 強制渲染在 interval card 上方
+
+#### 3. sectionTag 視覺調整
+- 移除 Capsule 背景框線
+- 字級從 caption2（11pt）調整為 13pt（約 1.2x）
+
+#### 4. ASC v1.2.4 三語系 ASO 更新（CLI）
+- 透過 `asc_tools.py` PATCH 三個 locale 的 description / promotionalText / keywords / whatsNew
+- 全部回傳 200 OK
+
+| Locale | 主要變更 |
+|--------|---------|
+| zh-Hant | 重寫描述為結構化段落；keywords 換成短精準詞（倒數/節拍/懸浮/搶票/運動等，20 詞） |
+| en-US | 重寫為大寫區塊標題英文；keywords 優化（移除 title/subtitle 重複詞，加 hiit/tabata/cadence/workout 等） |
+| ja | 重寫描述保留先着/整理券語境；keywords 補抽選/発売/限定/筋トレ/プランク/ウォーキング，移除低效詞 |
+
+- 使用者確認後自行更新最終 keywords 版本並送審
+
+### 修改檔案
+
+- **MainView.swift**
+  - `SettingsSheetView`：完整重構
+  - 新增 `collapsibleSection` helper function
+  - 新增三個 `@State` 展開狀態變數
+  - `sectionTag`：移除背景框，字級改 13pt
+  - 主畫面 VStack：`targetModuleCard` 加 `.zIndex(1)`
+
+### 重要決策
+
+- `collapsibleSection` 使用 `.spring(response: 0.30, dampingFraction: 0.80)` 動畫，比 easeInOut 更有彈性感
+- 操作說明/控制方式預設收合：設定頁第一眼看起來更簡潔，進階資訊需要時再展開
+- ASO keywords 策略：移除 title/subtitle 已有的詞（Apple 自動索引不需重複），改放能與現有詞組合成搜尋短語的新詞
+
+### App Store 狀態
+
+- v1.2.4 `PREPARE_FOR_SUBMISSION` → 使用者送審（2026-08-09）
+- APP_INFO_ID: `28a2340a-21c2-47da-854f-30b8de76e09a`
+- VERSION_ID: `a39f26b7-d80d-4cb7-8b46-ef93f5eac2c1`
+
+---
+
 ## 2026-07-07 — 倒數日期預設當天修正 + 廣告寬度調整（送審待完成）
 
 ### 實作項目
